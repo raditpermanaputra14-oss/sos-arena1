@@ -3039,7 +3039,7 @@ const body=el('featureModalBody');if(body){const obs=new MutationObserver(()=>{i
 </div>
 
 <style id="sos-ultimate-dock-style">
-#sosUltimateDock{position:fixed;z-index:96;top:max(64px,calc(env(safe-area-inset-top) + 52px));left:50%;transform:translateX(-50%);width:min(94vw,330px);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#sosUltimateDock{position:fixed;z-index:96;top:max(116px,calc(env(safe-area-inset-top) + 104px));left:50%;transform:translateX(-50%);width:min(94vw,330px);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 #gameScreen.active~#sosUltimateDock,#sosUltimateDock.visible{display:flex}
 #sosUltimateDockPanel{width:100%;display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;border:1px solid #65f4ff66;border-radius:17px;background:linear-gradient(155deg,#081326f5,#17102bf5);box-shadow:0 5px 24px #000b,0 0 16px #65f4ff20;pointer-events:auto}
 #sosUltimateDock.open #sosUltimateDockPanel{display:grid}
@@ -3057,7 +3057,7 @@ body.woman-theme #sosUltimateDockToggle{border-color:#ff78bd88;background:#210d2
 .cell.ultimate-bomb{background:linear-gradient(145deg,#ffe66d,#ff9d00)!important;border-color:#fff2a6!important;box-shadow:inset 0 0 12px #fff8,0 0 12px #ffc40088!important;color:#311900!important}
 .cell.ultimate-hidden-letter{color:#e8e8ee!important;text-shadow:none!important;opacity:.62}
 .cell.ultimate-hidden-letter::first-letter{color:#e8e8ee}
-@media(max-width:380px){#sosUltimateDock{width:min(92vw,285px)}#sosUltimateDockPanel{gap:4px;padding:6px}.sos-ultimate-btn{padding:3px!important}}
+@media(max-width:380px){#sosUltimateDock{top:max(108px,calc(env(safe-area-inset-top) + 96px));width:min(92vw,285px)}#sosUltimateDockPanel{gap:4px;padding:6px}.sos-ultimate-btn{padding:3px!important}}
 </style>
 <script id="sos-ultimate-dock-script">
 (()=>{
@@ -3089,10 +3089,15 @@ body.woman-theme #sosUltimateDockToggle{border-color:#ff78bd88;background:#210d2
  const oldUpdate=updateTurnUI;updateTurnUI=function(...args){oldUpdate(...args);const st=getState();if(st.active&&st.type==='block'&&currentPlayer()?.user_id===user?.id&&!allied(st)){(st.blocked||[]).forEach(i=>{const c=$('board')?.children[i];if(c)c.disabled=true})}};
  const oldSubmit=submitOnlineMove;submitOnlineMove=async function(i,p){let st=getState();const enemy=st.active&&!allied(st);if(st.active&&st.type==='block'&&enemy&&(st.blocked||[]).includes(i)){moveLock=false;updateTurnUI();alert('Kotak ini sedang diblokir oleh ultimate lawan.');return}
   if(st.active&&st.type==='bomb'&&enemy&&st.bomb===i){try{const order=room.players_order||players.map(x=>x.user_id);let next=(Number(currentTurn)+1)%order.length;const surrendered=onlineSurrendered();for(let n=0;n<order.length&&surrendered.includes(order[next]);n++)next=(next+1)%order.length;const left=board.map((v,k)=>v?null:k).filter(k=>k!==null&&k!==i);st.bomb=left.length>2?randomPick(left):null;if(left.length<=2)st.active=false;const ev={...(room.card_event||{}),ultimate_state:st};const patch={current_turn:next,turn_started_at:new Date().toISOString(),card_event:ev};const up=await sb.from('sos_rooms').update(patch).eq('id',roomId).eq('status','playing');if(up.error)throw up.error;room={...room,...patch};syncFromRoom(room);announce('BOMB!','Giliranmu dilewati karena memilih kotak bomb.');}catch(e){alert('Efek bomb gagal: '+(e?.message||e))}finally{moveLock=false;updateTurnUI();refresh()}return}
-  const before=board.slice();await oldSubmit(i,p);if(!room||room.status!=='playing')return;st=getState();if(!st.active)return;const changed=board.findIndex((v,k)=>v&&!before[k]);if(changed>=0&&st.type==='bomb'&&st.bomb===changed){const left=board.map((v,k)=>v?null:k).filter(k=>k!==null);st.bomb=left.length>2?randomPick(left):null;if(left.length<=2)st.active=false}
-  if(st.type==='block'&&st.active){const left=board.map((v,k)=>v?null:k).filter(k=>k!==null);if(left.every(k=>(st.blocked||[]).includes(k))){st.active=false;st.blocked=[];announce('BLOKIR BERAKHIR','Semua kotak yang tidak diblokir telah terisi. Kotak blokir dibuka kembali.')}}
-  if(changed>=0){const made=findSOS(changed).length;if(made>=3||Number(combo)>=5)st.unlocked=true}
-  try{await saveState(st,false);syncFromRoom(room)}catch(e){console.warn('Sinkronisasi ultimate:',e)}refresh();
+  const before=board.slice();await oldSubmit(i,p);if(!room||room.status!=='playing')return;st=getState();const changed=board.findIndex((v,k)=>v&&!before[k]);
+  // Cek syarat unlock SEBELUM memeriksa apakah ultimate sedang aktif.
+  // Sebelumnya `if(!st.active)return` membuat status unlocked tidak pernah tersimpan
+  // pada pertandingan yang belum memakai ultimate.
+  let unlockChanged=false;
+  if(changed>=0){const made=findSOS(changed).length;if(made>=3||Number(combo)>=5){if(!st.unlocked){st.unlocked=true;unlockChanged=true}}}
+  if(st.active&&changed>=0&&st.type==='bomb'&&st.bomb===changed){const left=board.map((v,k)=>v?null:k).filter(k=>k!==null);st.bomb=left.length>2?randomPick(left):null;if(left.length<=2)st.active=false}
+  if(st.active&&st.type==='block'){const left=board.map((v,k)=>v?null:k).filter(k=>k!==null);if(left.every(k=>(st.blocked||[]).includes(k))){st.active=false;st.blocked=[];announce('BLOKIR BERAKHIR','Semua kotak yang tidak diblokir telah terisi. Kotak blokir dibuka kembali.')}}
+  if(unlockChanged||st.active){try{await saveState(st,false);syncFromRoom(room)}catch(e){console.warn('Sinkronisasi ultimate:',e)}}refresh();
  };
  const oldSync=syncFromRoom;syncFromRoom=function(r){oldSync(r);refresh()};
  const oldCard=useGameCard; if(typeof oldCard==='function')useGameCard=async function(it){const keep=getState();await oldCard(it);if(room?.card_event){room={...room,card_event:{...room.card_event,ultimate_state:keep}};try{await sb.from('sos_rooms').update({card_event:room.card_event}).eq('id',roomId).eq('status','playing')}catch(_){}}refresh()};
