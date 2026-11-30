@@ -1648,7 +1648,7 @@ async function syncRoomHostPresence(){
 setInterval(syncRoomHostPresence,7000);
 
 function renderRoomPlayers(){renderTeamSeats();$('roomPlayers').innerHTML='';if(!players.length){let msg=document.createElement('p');msg.className='muted';msg.textContent='Belum ada data pemain yang dapat dibaca. Jika kamu sudah bergabung, periksa SELECT RLS tabel sos_room_players.';$('roomPlayers').append(msg)}players.forEach(p=>{let d=document.createElement('div');d.className='player';d.innerHTML='<span></span><span class="tag"></span>';d.children[0].textContent=(p.nickname||'Pemain')+(p.user_id===user?.id?' (kamu)':'');d.children[1].textContent=(p.is_host?'HOST':'PLAYER')+(isTeamRoom()?' · TIM '+(p.team_side||'?')+' #'+(p.team_seat||'?'):'');$('roomPlayers').append(d)});$('roomStart').style.display=host?'':'none';$('roomStart').disabled=!host||(isTeamRoom()?!balancedTeamCount(players):players.length<2)}
-let realtimeRetryTimer=null;function cleanupRealtime(){if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null}window.sosVoiceoverDock?.setChannel(null);realtime.forEach(c=>sb?.removeChannel(c));realtime=[]}
+let realtimeRetryTimer=null;function cleanupRealtime(){if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null}window.sosVoiceoverDock?.setChannel(null);window.sosUltimateVoice?.setChannel(null,'CLOSED');realtime.forEach(c=>sb?.removeChannel(c));realtime=[]}
 // Lightweight fallback polling. Re-render the board only when game state changes.
 function roomStateChanged(a,b){
  if(!a||!b)return true;
@@ -1723,6 +1723,7 @@ function setupRealtime(){
  .on('broadcast',{event:'sos_voiceover'},({payload})=>window.sosVoiceoverDock?.receive(payload))
  .on('broadcast',{event:'sos_ultimate_voice'},({payload})=>window.sosUltimateVoice?.receive(payload))
  .subscribe(status=>{
+  window.sosUltimateVoice?.setChannel(rc,status);
   if(status==='SUBSCRIBED'){loadRoomChat();refreshPlayers()}
   else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){showChatError('Realtime belum tersambung ('+status+'). Chat tetap diperbarui berkala dan koneksi akan dicoba ulang.');if(!realtimeRetryTimer){const retryRoomId=roomId;realtimeRetryTimer=setTimeout(()=>{realtimeRetryTimer=null;if(mode==='online'&&roomId===retryRoomId&&sb)setupRealtime()},5000)}}
  });
@@ -3107,14 +3108,14 @@ window.SOS_ULTIMATE_VOICE_ASSETS = {"block":{"you":"data:audio/mpeg;base64,SUQzB
  document.body.append(dock);const panel=dock.querySelector('#sosUltimateDockPanel'),toggle=dock.querySelector('#sosUltimateDockToggle'),hint=dock.querySelector('#sosUltimateDockHint');
  async function saveState(st,announce=false){if(!roomId||!room)return false;const event={...(room.card_event||{}),ultimate_state:st};if(announce){event.id=(crypto.randomUUID?crypto.randomUUID():String(Date.now()));event.user_id=user.id;event.player_name=playerDisplayName(players.find(p=>p.user_id===user.id)||currentPlayer());event.item_name='ULTIMATE '+String(st.type||'').toUpperCase();event.description='Ultimate diaktifkan.';event.created_at=new Date().toISOString()}const up=await sb.from('sos_rooms').update({card_event:event}).eq('id',roomId).eq('status','playing');if(up.error)throw up.error;room={...room,card_event:event};return true}
  const randomPick=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
- let ultimateVoiceChannel=null,ultimateVoicePlayer=null,pendingUltimateVoice=null,ultimateVoiceGestureBound=false;
+ let ultimateVoiceChannel=null,ultimateVoiceChannelReady=false,ultimateVoicePlayer=null,pendingUltimateVoice=null,ultimateVoiceGestureBound=false;
  function bindUltimateVoiceGesture(){
   if(ultimateVoiceGestureBound)return;ultimateVoiceGestureBound=true;
   const retry=()=>{if(!pendingUltimateVoice)return;const item=pendingUltimateVoice;pendingUltimateVoice=null;playUltimateVoice(item.type,item.role,true)};
   ['pointerdown','touchstart','click','keydown'].forEach(evt=>document.addEventListener(evt,retry,{capture:true,passive:true}));
  }
  function playUltimateVoice(type,role,fromGesture=false){
-  const src=window.SOS_ULTIMATE_VOICE_ASSETS?.[type]?.[role];if(!src)return;
+  const src=window.SOS_ULTIMATE_VOICE_ASSETS?.[type]?.[role];if(!src){console.warn('Asset Ultimate tidak ditemukan:',type,role);return}
   try{
    if(ultimateVoicePlayer){ultimateVoicePlayer.pause();ultimateVoicePlayer.currentTime=0}
    const player=new Audio(src);ultimateVoicePlayer=player;player.preload='auto';player.volume=1;
@@ -3123,20 +3124,31 @@ window.SOS_ULTIMATE_VOICE_ASSETS = {"block":{"you":"data:audio/mpeg;base64,SUQzB
   }catch(e){console.warn('Voice over Ultimate gagal diputar:',e)}
  }
  async function sendUltimateVoice(type){
-  // Pengirim mendengar versi Kita; perangkat pemain lain memilih versi sesuai tim masing-masing.
+  // Hanya peluncur mendengar pack Kita. Broadcast membuat setiap perangkat lain memilih pack berdasarkan relasi tim.
   playUltimateVoice(type,'you');
-  const payload={type,ownerId:user?.id,ownerTeam:mySide(),sentAt:Date.now(),roomId};
-  try{if(ultimateVoiceChannel)await ultimateVoiceChannel.send({type:'broadcast',event:'sos_ultimate_voice',payload});else console.warn('Voice over Ultimate: channel realtime belum tersedia.')}
-  catch(e){console.warn('Broadcast voice over Ultimate gagal:',e)}
+  const payload={type,ownerId:user?.id,ownerTeam:isTeamRoom()?mySide():null,roomId,voiceId:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))};
+  try{
+   // Tunggu sebentar jika pemain baru masuk game dan channel masih menyelesaikan SUBSCRIBE.
+   for(let i=0;i<30&&ultimateVoiceChannel&&!ultimateVoiceChannelReady;i++)await new Promise(resolve=>setTimeout(resolve,100));
+   if(!ultimateVoiceChannel||!ultimateVoiceChannelReady){console.warn('Voice over Ultimate belum terkirim: channel realtime belum SUBSCRIBED.');return}
+   const result=await ultimateVoiceChannel.send({type:'broadcast',event:'sos_ultimate_voice',payload});
+   if(result!=='ok')console.warn('Broadcast voice over Ultimate tidak dikonfirmasi:',result);
+  }catch(e){console.warn('Broadcast voice over Ultimate gagal:',e)}
  }
  function receiveUltimateVoice(payload){
-  if(!payload||!['hide','block','bomb'].includes(payload.type))return;
-  if(mode!=='online'||!user||!roomId||(payload.roomId&&payload.roomId!==roomId)||payload.ownerId===user.id)return;
-  // Teman satu tim mendengar versi Teman; semua pemain di tim lawan mendengar versi Musuh.
-  const sameTeam=!!(isTeamRoom()&&payload.ownerTeam&&mySide()&&payload.ownerTeam===mySide());
-  playUltimateVoice(payload.type,sameTeam?'ally':'enemy');
+  if(!payload||!['hide','block','bomb'].includes(payload.type)||!payload.ownerId)return;
+  if(mode!=='online'||!user||!roomId||payload.roomId!==roomId||payload.ownerId===user.id)return;
+  // SOLO: semua pemain selain peluncur adalah lawan (Musuh). TIM: rekan satu tim mendapat Teman, tim lawan mendapat Musuh.
+  let role='enemy';
+  if(isTeamRoom()){
+   const owner=players.find(p=>p.user_id===payload.ownerId);
+   const ownerTeam=String(payload.ownerTeam||owner?.team_side||'').toUpperCase();
+   const myTeam=String(mySide()||'').toUpperCase();
+   if(ownerTeam&&myTeam&&ownerTeam===myTeam)role='ally';
+  }
+  playUltimateVoice(payload.type,role);
  }
- window.sosUltimateVoice={setChannel(ch){ultimateVoiceChannel=ch},receive:receiveUltimateVoice};
+ window.sosUltimateVoice={setChannel(ch,status){ultimateVoiceChannel=ch||null;ultimateVoiceChannelReady=!!ch&&status==='SUBSCRIBED'},receive:receiveUltimateVoice};
  function refresh(){const active=!!document.querySelector('#gameScreen.active')&&mode==='online'&&!!user&&!!roomId;dock.classList.toggle('visible',active);const st=getState();const eligible=Array.isArray(st.eligible_users)?st.eligible_users:(st.unlocked_by?[st.unlocked_by]:[]);const canUse=eligible.includes(user?.id);const available=active&&canUse&&!st.used;dock.querySelectorAll('[data-ultimate]').forEach(b=>{b.disabled=!available;b.classList.toggle('used',st.used);b.title=st.used?'Ultimate sudah digunakan':(!canUse?'Kamu harus mendapatkan Ultra SOS (5+) atau SOS Tripel (3+)':b.getAttribute('aria-label'))});hint.textContent=st.used?'Ultimate sudah digunakan dalam pertandingan ini.':canUse?'Kamu berhak memilih satu ultimate — hanya bisa digunakan sekali per game.':'Ultimate hanya terbuka bagi pemain yang mendapatkan Ultra SOS (5+) atau SOS Tripel (3+).';toggle.textContent=dock.classList.contains('open')?'⌃':'⌄';toggle.setAttribute('aria-label',dock.classList.contains('open')?'Tutup dock ultimate':'Buka dock ultimate')}
  toggle.addEventListener('click',()=>{dock.classList.toggle('open');refresh()});
  panel.querySelectorAll('[data-ultimate]').forEach(btn=>btn.addEventListener('click',async()=>{
