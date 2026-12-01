@@ -784,6 +784,38 @@ body.woman-theme #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{
  #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{min-height:86px;padding:8px 6px;}
 }
 </style>
+
+<style id="welcome-lightning-effects">
+/* Welcome-only monochrome lightning: brief flashes over the unchanged layout. */
+#lobbyWelcome{background-color:#030303!important}
+#lobbyWelcome .welcome-lightning{
+  position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;opacity:0;
+  background:
+    linear-gradient(133deg,transparent 0 14%,#fff0 14.3%,#ffffffd9 14.45%,#fff8 14.58%,#fff0 14.9% 100%),
+    linear-gradient(128deg,transparent 0 63%,#fff0 63.2%,#ffffffc9 63.36%,#fff9 63.5%,#fff0 63.85% 100%),
+    linear-gradient(125deg,transparent 0 39%,#ffffff00 39.3%,#ffffff9c 39.42%,#fff0 39.7% 100%),
+    radial-gradient(ellipse at 18% 24%,#ffffff30,transparent 34%),
+    radial-gradient(ellipse at 82% 78%,#ffffff24,transparent 36%),
+    linear-gradient(180deg,#00000070,#00000018 45%,#00000070);
+  background-size:100% 100%;mix-blend-mode:screen;
+  animation:welcomeLightningFlash 7.4s steps(1,end) infinite;
+}
+#lobbyWelcome .welcome-kicker,#lobbyWelcome h1,#lobbyWelcome #lobbyQuoteTop,
+#lobbyWelcome #lobbyQuoteBottom,#lobbyWelcome .welcome-email,#lobbyWelcome .welcome-credit{
+  position:relative;z-index:2
+}
+#lobbyWelcome h1{ text-shadow:0 0 10px #fff7,0 0 28px #ffffff35!important }
+#lobbyWelcome .welcome-kicker{color:#f5f5f5!important;text-shadow:0 0 12px #fff8!important}
+#lobbyWelcome .welcome-credit{color:#cfcfcf!important;text-shadow:0 0 10px #fff6!important}
+#lobbyWelcome:after{border-color:#ffffff18!important;box-shadow:0 0 42px #ffffff0d,inset 0 0 34px #ffffff08!important}
+@keyframes welcomeLightningFlash{
+  0%,1%,4%,5%,8%,9%,31%,32%,35%,36%,39%,40%,68%,69%,72%,73%,76%,77%,100%{opacity:0}
+  2%{opacity:.82} 3%{opacity:.12} 6%{opacity:.55} 7%{opacity:0}
+  33%{opacity:.72} 34%{opacity:.08} 37%{opacity:.46} 38%{opacity:0}
+  70%{opacity:.78} 71%{opacity:.1} 74%{opacity:.5} 75%{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){#lobbyWelcome .welcome-lightning{animation:none;opacity:.06}}
+</style>
 </head>
 <body>
 <!-- Background music: a single manager switches tracks so they never overlap. -->
@@ -803,6 +835,7 @@ body.woman-theme #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{
 </section>
 <section class="screen" id="lobbyScreen">
 <div id="lobbyWelcome">
+<div class="welcome-lightning" aria-hidden="true"></div>
 <button aria-label="Ucapan terima kasih" class="secondary" id="lobbyThanksButton" title="Ucapan terima kasih" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 3.5l1.8 4.1 4.4.4-3.3 2.9 1 4.3-3.9-2.3-3.9 2.3 1-4.3-3.3-2.9 4.4-.4L12 3.5Z"></path><path d="M5 19.5h14"></path></svg></button><button aria-label="Pesan, belum dibaca" class="secondary" id="lobbyInboxButton" title="Pesan SYSTEM" type="button">
 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5Z"></path><path d="m3 7 9 7 9-7"></path></svg>
 <span aria-label="Ada pesan belum dibaca" id="lobbyInboxBadge"></span>
