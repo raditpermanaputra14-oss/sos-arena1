@@ -1705,7 +1705,15 @@ function setupRealtime(){
   const previous=room, incoming=payload.new;
   const changed=roomStateChanged(previous,incoming);
   const previousStatus=room?.status;
-  room=incoming;mode='online';host=incoming.host_id===user?.id;if(screen==='room')renderRoomPlayers();if(incoming.draw_request_by&&incoming.draw_request_by!==user?.id)handleDrawRequest(incoming);
+  room=incoming;mode='online';host=incoming.host_id===user?.id;
+  // Jalur cadangan voice-over: Ultimate sudah disimpan ke card_event oleh saveState().
+  // Ini membuat teman/musuh tetap menerima suara walau broadcast Realtime tidak sampai.
+  const ultimateEvent=incoming.card_event;
+  const ultimateState=ultimateEvent?.ultimate_state;
+  if(ultimateEvent?.item_name?.startsWith('ULTIMATE ')&&ultimateState?.active&&ultimateState?.type&&ultimateEvent?.id){
+   window.sosUltimateVoice?.receive({type:ultimateState.type,ownerId:ultimateEvent.user_id||ultimateState.owner,ownerTeam:ultimateState.team||null,roomId:String(incoming.id||roomId),voiceId:'db-'+ultimateEvent.id});
+  }
+  if(screen==='room')renderRoomPlayers();if(incoming.draw_request_by&&incoming.draw_request_by!==user?.id)handleDrawRequest(incoming);
   if(room.status==='playing'){
    if(previousStatus!=='playing'){firstSOSAnnounced=false;combo=0}
    if(screen!=='game'){
@@ -3109,6 +3117,7 @@ window.SOS_ULTIMATE_VOICE_ASSETS = {"block":{"you":"data:audio/mpeg;base64,SUQzB
  async function saveState(st,announce=false){if(!roomId||!room)return false;const event={...(room.card_event||{}),ultimate_state:st};if(announce){event.id=(crypto.randomUUID?crypto.randomUUID():String(Date.now()));event.user_id=user.id;event.player_name=playerDisplayName(players.find(p=>p.user_id===user.id)||currentPlayer());event.item_name='ULTIMATE '+String(st.type||'').toUpperCase();event.description='Ultimate diaktifkan.';event.created_at=new Date().toISOString()}const up=await sb.from('sos_rooms').update({card_event:event}).eq('id',roomId).eq('status','playing');if(up.error)throw up.error;room={...room,card_event:event};return true}
  const randomPick=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
  let ultimateVoiceChannel=null,ultimateVoiceChannelReady=false,ultimateVoicePlayer=null,pendingUltimateVoice=null,ultimateVoiceGestureBound=false;
+ const seenUltimateVoiceIds=new Set();
  function bindUltimateVoiceGesture(){
   if(ultimateVoiceGestureBound)return;ultimateVoiceGestureBound=true;
   const retry=()=>{if(!pendingUltimateVoice)return;const item=pendingUltimateVoice;pendingUltimateVoice=null;playUltimateVoice(item.type,item.role,true)};
@@ -3118,32 +3127,35 @@ window.SOS_ULTIMATE_VOICE_ASSETS = {"block":{"you":"data:audio/mpeg;base64,SUQzB
   const src=window.SOS_ULTIMATE_VOICE_ASSETS?.[type]?.[role];if(!src){console.warn('Asset Ultimate tidak ditemukan:',type,role);return}
   try{
    if(ultimateVoicePlayer){ultimateVoicePlayer.pause();ultimateVoicePlayer.currentTime=0}
-   const player=new Audio(src);ultimateVoicePlayer=player;player.preload='auto';player.volume=1;
+   const player=new Audio(src);ultimateVoicePlayer=player;player.preload='auto';player.volume=1;player.setAttribute('playsinline','');
    const p=player.play();
    if(p?.catch)p.catch(e=>{console.warn('Voice over Ultimate tertahan browser:',e);if(!fromGesture){pendingUltimateVoice={type,role};bindUltimateVoiceGesture()}});
   }catch(e){console.warn('Voice over Ultimate gagal diputar:',e)}
  }
  async function sendUltimateVoice(type){
-  // Hanya peluncur mendengar pack Kita. Broadcast membuat setiap perangkat lain memilih pack berdasarkan relasi tim.
+  // Pack Kita hanya diputar pada perangkat peluncur; perangkat lain memilih pack sendiri.
   playUltimateVoice(type,'you');
-  const payload={type,ownerId:user?.id,ownerTeam:isTeamRoom()?mySide():null,roomId,voiceId:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))};
+  const st=typeof getState==='function'?getState():{};
+  const payload={type,ownerId:user?.id,ownerTeam:(st?.team|| (isTeamRoom()?mySide():null)),roomId:String(roomId||''),voiceId:'db-'+String(room?.card_event?.id||((crypto?.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2))))};
+  // Broadcast adalah jalur cepat. State Ultimate di tabel sos_rooms menjadi jalur cadangan yang lebih andal.
+  if(!ultimateVoiceChannel||!ultimateVoiceChannelReady){console.warn('Channel broadcast Ultimate belum siap; penerima akan memakai sinkronisasi state room.');return}
   try{
-   // Tunggu sebentar jika pemain baru masuk game dan channel masih menyelesaikan SUBSCRIBE.
-   for(let i=0;i<30&&ultimateVoiceChannel&&!ultimateVoiceChannelReady;i++)await new Promise(resolve=>setTimeout(resolve,100));
-   if(!ultimateVoiceChannel||!ultimateVoiceChannelReady){console.warn('Voice over Ultimate belum terkirim: channel realtime belum SUBSCRIBED.');return}
    const result=await ultimateVoiceChannel.send({type:'broadcast',event:'sos_ultimate_voice',payload});
    if(result!=='ok')console.warn('Broadcast voice over Ultimate tidak dikonfirmasi:',result);
   }catch(e){console.warn('Broadcast voice over Ultimate gagal:',e)}
  }
- function receiveUltimateVoice(payload){
+ async function receiveUltimateVoice(payload){
   if(!payload||!['hide','block','bomb'].includes(payload.type)||!payload.ownerId)return;
-  if(mode!=='online'||!user||!roomId||payload.roomId!==roomId||payload.ownerId===user.id)return;
-  // SOLO: semua pemain selain peluncur adalah lawan (Musuh). TIM: rekan satu tim mendapat Teman, tim lawan mendapat Musuh.
+  if(mode!=='online'||!user||!roomId||String(payload.roomId||'')!==String(roomId)||payload.ownerId===user.id)return;
+  const voiceId=String(payload.voiceId||payload.id||[payload.roomId,payload.ownerId,payload.type,payload.sentAt||''].join(':'));
+  if(seenUltimateVoiceIds.has(voiceId))return;
+  seenUltimateVoiceIds.add(voiceId);if(seenUltimateVoiceIds.size>150)seenUltimateVoiceIds.delete(seenUltimateVoiceIds.values().next().value);
+  // SOLO: semua pemain lain mendapat Musuh. TIM: teman satu tim mendapat Teman, lawan mendapat Musuh.
   let role='enemy';
   if(isTeamRoom()){
-   const owner=players.find(p=>p.user_id===payload.ownerId);
-   const ownerTeam=String(payload.ownerTeam||owner?.team_side||'').toUpperCase();
-   const myTeam=String(mySide()||'').toUpperCase();
+   let ownerTeam=String(payload.ownerTeam||'').toUpperCase();
+   let myTeam=String(mySide()||'').toUpperCase();
+   if(!ownerTeam||!myTeam){await refreshPlayers();ownerTeam=ownerTeam||String(players.find(p=>p.user_id===payload.ownerId)?.team_side||'').toUpperCase();myTeam=String(mySide()||'').toUpperCase()}
    if(ownerTeam&&myTeam&&ownerTeam===myTeam)role='ally';
   }
   playUltimateVoice(payload.type,role);
