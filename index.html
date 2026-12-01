@@ -784,35 +784,6 @@ body.woman-theme #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{
  #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{min-height:86px;padding:8px 6px;}
 }
 </style>
-
-<style id="welcome-storm-effects">
-/* Kilat monokrom singkat di layar sambutan; warna tema asli tetap menjadi dasar. */
-#lobbyWelcome{isolation:isolate;background-color:#020203}
-#lobbyWelcome .welcome-storm{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;opacity:.22;
- background:linear-gradient(132deg,transparent 0 13%,#ffffff08 13.15%,transparent 13.8% 79%,#ffffff08 79.15%,transparent 80%),
- repeating-linear-gradient(128deg,transparent 0 27%,#ffffff04 27.1%,transparent 27.35% 54%);
- animation:stormAmbient 7s ease-in-out infinite alternate}
-#lobbyWelcome .welcome-storm:before{content:"";position:absolute;inset:-12%;opacity:0;
- background:linear-gradient(180deg,#000 0%,#020203e8 100%);
- animation:stormBlackFlash 13.4s infinite steps(1,end)}
-#lobbyWelcome .welcome-storm:after{content:"";position:absolute;inset:-8%;opacity:0;
- background:linear-gradient(133deg,transparent 0 19%,#fff 19.12%,#fff 19.22%,#ffffffaa 19.3%,transparent 19.75% 100%),
- linear-gradient(137deg,transparent 0 57%,#fff 57.12%,#ffffffcc 57.22%,transparent 57.8% 100%);
- filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 15px #fff);
- animation:stormBolt 13.4s infinite steps(1,end)}
-#lobbyWelcome .welcome-storm i{position:absolute;left:8%;top:13%;width:36%;height:28%;opacity:0;
- background:#fff;clip-path:polygon(48% 0,54% 0,43% 39%,60% 35%,25% 100%,38% 48%,20% 53%);
- filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 18px #fff);
- animation:stormZigzag 13.4s infinite steps(1,end)}
-#lobbyWelcome>*:not(.welcome-storm){position:relative;z-index:2}
-#lobbyWelcome #lobbyThanksButton,#lobbyWelcome #lobbyInboxButton{z-index:4}
-@keyframes stormAmbient{from{opacity:.12}to{opacity:.3}}
-@keyframes stormBlackFlash{0%,7.1%,8.2%,100%{opacity:0}7.12%{opacity:.92}7.55%{opacity:.12}7.82%{opacity:.78}8.05%{opacity:0}}
-@keyframes stormBolt{0%,7.1%,8.2%,100%{opacity:0}7.12%{opacity:1}7.45%{opacity:.12}7.78%{opacity:.95}8.05%{opacity:0}}
-@keyframes stormZigzag{0%,7.1%,8.2%,100%{opacity:0}7.12%{opacity:.95}7.4%{opacity:0}7.82%{opacity:.8}8.05%{opacity:0}}
-@media(prefers-reduced-motion:reduce){#lobbyWelcome .welcome-storm,#lobbyWelcome .welcome-storm:before,#lobbyWelcome .welcome-storm:after,#lobbyWelcome .welcome-storm i{animation:none!important}#lobbyWelcome .welcome-storm{opacity:.12}}
-</style>
-
 </head>
 <body>
 <!-- Background music: a single manager switches tracks so they never overlap. -->
@@ -832,7 +803,6 @@ body.woman-theme #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{
 </section>
 <section class="screen" id="lobbyScreen">
 <div id="lobbyWelcome">
-<div class="welcome-storm" aria-hidden="true"><i></i></div>
 <button aria-label="Ucapan terima kasih" class="secondary" id="lobbyThanksButton" title="Ucapan terima kasih" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 3.5l1.8 4.1 4.4.4-3.3 2.9 1 4.3-3.9-2.3-3.9 2.3 1-4.3-3.3-2.9 4.4-.4L12 3.5Z"></path><path d="M5 19.5h14"></path></svg></button><button aria-label="Pesan, belum dibaca" class="secondary" id="lobbyInboxButton" title="Pesan SYSTEM" type="button">
 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5Z"></path><path d="m3 7 9 7 9-7"></path></svg>
 <span aria-label="Ada pesan belum dibaca" id="lobbyInboxBadge"></span>
