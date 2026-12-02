@@ -814,6 +814,32 @@ body.woman-theme #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{
 }
 </style>
 
+
+<style id="welcome-monochrome-credit-switch">
+/* Teks footer mengikuti fase monokrom: GESER KE KIRI saat monokrom, AEC saat warna normal. */
+#lobbyScreen.active:not(.features-open) #lobbyWelcome .welcome-credit-aec,
+#lobbyScreen.active:not(.features-open) #lobbyWelcome .welcome-credit-swipe {
+  display:inline-block;
+  animation:welcomeCreditAec 6s linear infinite;
+}
+#lobbyScreen.active:not(.features-open) #lobbyWelcome .welcome-credit-swipe {
+  animation-name:welcomeCreditSwipe;
+}
+@keyframes welcomeCreditAec {
+  0%,16.666% { opacity:0; }
+  16.667%,100% { opacity:1; }
+}
+@keyframes welcomeCreditSwipe {
+  0%,16.666% { opacity:1; }
+  16.667%,100% { opacity:0; }
+}
+#lobbyScreen.features-open #lobbyWelcome .welcome-credit-aec { opacity:1; animation:none; }
+#lobbyScreen.features-open #lobbyWelcome .welcome-credit-swipe { display:none; animation:none; }
+@media(prefers-reduced-motion:reduce) {
+  #lobbyScreen.active:not(.features-open) #lobbyWelcome .welcome-credit-aec { opacity:1; animation:none; }
+  #lobbyScreen.active:not(.features-open) #lobbyWelcome .welcome-credit-swipe { display:none; animation:none; }
+}
+</style>
 </head>
 <body>
 <!-- Background music: a single manager switches tracks so they never overlap. -->
@@ -837,7 +863,7 @@ body.woman-theme #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{
 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5Z"></path><path d="m3 7 9 7 9-7"></path></svg>
 <span aria-label="Ada pesan belum dibaca" id="lobbyInboxBadge"></span>
 </button>
-<div id="lobbyQuoteTop" aria-live="polite"></div><div class="welcome-kicker">SELAMAT DATANG DI</div><h1>ARENA SOS</h1><div id="lobbyQuoteBottom" aria-live="polite"></div><div class="welcome-email" id="lobbyWelcomeEmail">—</div><div class="welcome-credit">AEC</div></div>
+<div id="lobbyQuoteTop" aria-live="polite"></div><div class="welcome-kicker">SELAMAT DATANG DI</div><h1>ARENA SOS</h1><div id="lobbyQuoteBottom" aria-live="polite"></div><div class="welcome-email" id="lobbyWelcomeEmail">—</div><div class="welcome-credit" aria-live="off"><span class="welcome-credit-aec">AEC</span><span class="welcome-credit-swipe">GESER KE KIRI</span></div></div>
 <div id="lobbyFeatures"><div aria-label="EXP dan saldo akun" id="lobbyCurrencyHud">
 <div class="currency-chip exp-chip" id="lobbyExpChip"><span class="exp-label">LV <b id="lobbyExpLevel">1</b></span><span class="exp-progress-track"><span id="lobbyExpBar"></span></span><span class="exp-value" id="lobbyExpText">0/1 EXP</span></div>
 <div class="currency-chip coins"><span class="currency-icon">🪙</span><span class="currency-value" id="lobbyCoinBalance">0</span></div>
