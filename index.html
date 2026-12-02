@@ -784,6 +784,36 @@ body.woman-theme #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{
  #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{min-height:86px;padding:8px 6px;}
 }
 </style>
+
+<style id="welcome-monochrome-flash">
+/* Efek monokrom hanya pada layar sambutan lobi: 1 detik aktif, 5 detik jeda. */
+#lobbyScreen.active:not(.features-open) #lobbyWelcome {
+  animation:
+    welcomeGradient 8s ease-in-out infinite alternate,
+    welcomeTitleFloat 6s ease-in-out infinite,
+    welcomeMonoFlash 6s linear infinite;
+}
+@keyframes welcomeMonoFlash {
+  0%, 16.666% {
+    filter: grayscale(1) brightness(.82) contrast(1.12);
+  }
+  16.667%, 100% {
+    filter: grayscale(0) brightness(1) contrast(1);
+  }
+}
+/* Jaga agar efek tidak berjalan pada halaman fitur atau layar lain. */
+#lobbyScreen.features-open #lobbyWelcome {
+  animation: none !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #lobbyScreen.active:not(.features-open) #lobbyWelcome {
+    animation: none !important;
+    filter: none !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <!-- Background music: a single manager switches tracks so they never overlap. -->
