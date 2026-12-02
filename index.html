@@ -441,12 +441,6 @@ body.woman-theme #teamScoreDetailPanel{background:linear-gradient(145deg,#32132f
 body.woman-theme #teamScoreDetailPanel h3{color:#ff9bd6}
 body.woman-theme #scorebar .team-score-toggle{border-color:#ff78bd77;background:linear-gradient(145deg,#421a35,#241329)}
 
-
-/* SOS Arena custom 3D emoji icons */
-.sos-emoji-icon{display:inline-block;width:1.22em;height:1.22em;object-fit:contain;vertical-align:-0.24em;flex:0 0 auto;image-rendering:auto;}
-.lobby-dock-button .sos-emoji-icon{width:1.42em;height:1.42em;vertical-align:middle;}
-.mode-name .sos-emoji-icon{width:1.2em;height:1.2em;}
-.currency-icon .sos-emoji-icon{width:1.55em;height:1.55em;vertical-align:middle;}
 </style>
 <style id="sos-arena-relic-phoenix-and-hud-fix">
 /* Relik K: Phoenix aura — tanpa garis/strip, gelap dengan warna pelangi yang mengalir lembut selama 10 detik. */
@@ -3214,36 +3208,6 @@ body.woman-theme #sosCardDockToggle{
   box-shadow:0 0 12px #ff78bd45,inset 0 0 7px #ff78bd18!important;
 }
 </style>
-
-<script id="sos-arena-custom-emoji">
-(()=>{
- const emojiFiles={"⚙️": "gear", "🪙": "coin_sos", "💎": "diamond", "🎮": "gamepad", "🌐": "globe", "👤": "profile", "🛡️": "shield", "📘": "book", "🛍️": "shopping_bags", "👥": "people", "🏆": "trophy", "📊": "chart", "🎡": "wheel", "🎁": "gift", "📋": "checklist", "💬": "chat", "🏳️": "flag", "🤝": "handshake", "📣": "megaphone", "👑": "crown", "👋": "wave", "❤️": "heart", "✉️": "envelope", "✉": "envelope", "🃏": "joker_card", "🎟️": "red_ticket", "🎫": "gold_ticket", "🛒": "cart", "📷": "camera", "📱": "phone", "🔄": "refresh", "🔒": "lock", "🎉": "party", "⚡": "lightning", "💣": "bomb"};
- const emojiPattern=new RegExp(Object.keys(emojiFiles).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu');
- const assetBase='sos_arena_emoji_assets/';
- function convertTextNode(node){
-  if(!node||node.nodeType!==Node.TEXT_NODE||!node.nodeValue||!emojiPattern.test(node.nodeValue))return;
-  emojiPattern.lastIndex=0;
-  const text=node.nodeValue; const frag=document.createDocumentFragment(); let last=0,m;
-  while((m=emojiPattern.exec(text))){
-   if(m.index>last)frag.append(document.createTextNode(text.slice(last,m.index)));
-   const img=document.createElement('img'); img.className='sos-emoji-icon'; img.alt=m[0]; img.draggable=false; img.src=assetBase+emojiFiles[m[0]]+'.png';
-   frag.append(img); last=m.index+m[0].length;
-  }
-  if(last<text.length)frag.append(document.createTextNode(text.slice(last)));
-  node.parentNode?.replaceChild(frag,node);
- }
- function scan(root){
-  if(!root)return;
-  if(root.nodeType===Node.TEXT_NODE){convertTextNode(root);return;}
-  if(root.nodeType!==Node.ELEMENT_NODE&&root!==document)return;
-  if(root.nodeType===Node.ELEMENT_NODE&&/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/i.test(root.tagName))return;
-  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){return n.parentElement&&/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/i.test(n.parentElement.tagName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;}});
-  let n;while((n=walker.nextNode()))convertTextNode(n);
- }
- function start(){scan(document.body);const observer=new MutationObserver(records=>{for(const r of records){if(r.type==='characterData')convertTextNode(r.target);for(const n of r.addedNodes||[])scan(n);}});observer.observe(document.body,{subtree:true,childList:true,characterData:true});}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})();
-</script>
 </body></html>
 <!-- v18: tombol Wewenang Developer disembunyikan paksa untuk akun non-developer; akun developer tetap dapat melihatnya. -->
 
