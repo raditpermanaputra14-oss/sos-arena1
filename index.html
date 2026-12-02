@@ -840,6 +840,28 @@ body.woman-theme #gameScreen #scorebar.team-mode-scorebar .team-score-toggle{
   #lobbyScreen.active:not(.features-open) #lobbyWelcome .welcome-credit-swipe { display:none; animation:none; }
 }
 </style>
+
+<style id="welcome-credit-horizontal-centering-fix">
+/* Pusatkan masing-masing teks secara mandiri, bukan sebagai satu baris gabungan. */
+#lobbyWelcome .welcome-credit {
+  display:grid;
+  place-items:center;
+  width:100%;
+  left:0;
+  right:0;
+  text-align:center;
+}
+#lobbyWelcome .welcome-credit-aec,
+#lobbyWelcome .welcome-credit-swipe {
+  grid-area:1 / 1;
+  justify-self:center;
+  width:max-content;
+  max-width:calc(100vw - 32px);
+  text-align:center;
+  white-space:nowrap;
+}
+</style>
+
 </head>
 <body>
 <!-- Background music: a single manager switches tracks so they never overlap. -->
